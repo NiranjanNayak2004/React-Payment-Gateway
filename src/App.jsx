@@ -21,6 +21,7 @@ export default function App() {
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
 
   const status = usePaymentStore((state) => state.status)
   const attempt = usePaymentStore((state) => state.attempt)
@@ -90,10 +91,12 @@ export default function App() {
   function handleSubmit(event) {
     event.preventDefault()
     if (!isFormValid || isProcessing) return
+    setShowPaymentModal(true)
     startPayment({ ...form, cardType })
   }
 
   function handleNewPayment() {
+    setShowPaymentModal(false)
     resetPayment()
     setForm(initialForm)
     setErrors({})
@@ -222,44 +225,59 @@ export default function App() {
             </p>
           </form>
 
-          {status !== 'idle' && (
-            <section className={`payment-result status-${status}`} aria-live="polite">
-              <div className="result-heading">
-                <span className="result-indicator" />
-                <strong>{status.charAt(0).toUpperCase() + status.slice(1)}</strong>
-                <span className="attempt-count">Attempt {attempt} of 3</span>
-              </div>
-              <p>{statusCopy[status]}</p>
-              {transactionId && <small>Transaction ID: {transactionId}</small>}
-              {status === 'processing' && <div className="processing-bar"><span /></div>}
-              {currentTransaction && (
-                <p className="result-amount">
-                  {formatMoney(currentTransaction.amount, currentTransaction.currency)}
-                </p>
-              )}
-              {['failed', 'timeout'].includes(status) && (
-                <div className="result-actions">
-                  {attempt < 3 ? (
-                    <button type="button" className="secondary-button" onClick={retryPayment}>
-                      Retry payment
-                    </button>
-                  ) : (
-                    <span className="retry-limit">Maximum retry attempts reached.</span>
-                  )}
-                  <button type="button" className="text-button" onClick={handleNewPayment}>
-                    Start new payment
-                  </button>
-                </div>
-              )}
-              {status === 'success' && (
-                <button type="button" className="secondary-button" onClick={handleNewPayment}>
-                  Make another payment
-                </button>
-              )}
-            </section>
-          )}
+
         </section>
       </section>
+
+
+      {showPaymentModal && status !== 'idle' && (
+        <div className="payment-modal-backdrop">
+          <section
+            key={status}
+            className={`payment-modal status-${status}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="payment-modal-title"
+            aria-live="polite"
+          >
+            <div className={`payment-animation animation-${status}`} aria-hidden="true">
+              {status === 'processing' && <span className="processing-spinner" />}
+              {status === 'success' && <span className="success-check">✓</span>}
+              {status === 'failed' && <span className="failure-cross">×</span>}
+              {status === 'timeout' && <span className="timeout-clock">!</span>}
+            </div>
+            <p className="eyebrow">{status === 'processing' ? 'PLEASE WAIT' : 'PAYMENT UPDATE'}</p>
+            <h2 id="payment-modal-title">
+              {status === 'processing' ? 'Processing payment' :
+                status === 'success' ? 'Payment successful!' :
+                  status === 'failed' ? 'Payment failed' : 'Payment timed out'}
+            </h2>
+            <p className="payment-modal-copy">{statusCopy[status]}</p>
+            <p className="payment-modal-amount">
+              {currentTransaction && formatMoney(currentTransaction.amount, currentTransaction.currency)}
+            </p>
+            <p className="payment-modal-attempt">Attempt {attempt} of 3</p>
+            {transactionId && <p className="payment-modal-reference">Transaction ID: {transactionId}</p>}
+            {status === 'processing' ? (
+              <div className="modal-processing-track"><span /></div>
+            ) : (
+              <div className="payment-modal-actions">
+                {['failed', 'timeout'].includes(status) && attempt < 3 && (
+                  <button type="button" className="secondary-button" onClick={retryPayment}>
+                    Retry payment
+                  </button>
+                )}
+                {status === 'failed' && attempt >= 3 && (
+                  <p className="retry-limit">Maximum retry attempts reached.</p>
+                )}
+                <button type="button" className="modal-done-button" onClick={handleNewPayment}>
+                  {status === 'success' ? 'Make another payment' : 'Start new payment'}
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
 
       <section className="history-section" aria-labelledby="history-title">
         <div className="history-heading">
