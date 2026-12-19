@@ -267,7 +267,7 @@ export default function App() {
                     Retry payment
                   </button>
                 )}
-                {status === 'failed' && attempt >= 3 && (
+                {['failed', 'timeout'].includes(status) && attempt >= 3 && (
                   <p className="retry-limit">Maximum retry attempts reached.</p>
                 )}
                 <button type="button" className="modal-done-button" onClick={handleNewPayment}>
