@@ -1,7 +1,7 @@
-
 import { useState } from 'react'
 import { formatCardNumber, detectCardType } from './utils/cardUtils'
 import { validateField } from './utils/validation'
+import { usePaymentStore } from './store/paymentStore'
 
 const initialForm = {
   name: '',
@@ -12,45 +12,50 @@ const initialForm = {
   currency: 'INR',
 }
 
+function formatMoney(amount, currency) {
+  const symbols = { INR: '₹', USD: '$' }
+  return `${symbols[currency] || ''}${Number(amount).toFixed(2)}`
+}
+
 export default function App() {
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState({})
   const [touched, setTouched] = useState({})
 
+  const status = usePaymentStore((state) => state.status)
+  const attempt = usePaymentStore((state) => state.attempt)
+  const transactionId = usePaymentStore((state) => state.transactionId)
+  const errorMessage = usePaymentStore((state) => state.errorMessage)
+  const currentTransaction = usePaymentStore((state) => state.currentTransaction)
+  const history = usePaymentStore((state) => state.history)
+  const selectedTransaction = usePaymentStore((state) => state.selectedTransaction)
+  const startPayment = usePaymentStore((state) => state.startPayment)
+  const retryPayment = usePaymentStore((state) => state.retryPayment)
+  const resetPayment = usePaymentStore((state) => state.resetPayment)
+  const selectTransaction = usePaymentStore((state) => state.selectTransaction)
+
+  const isProcessing = status === 'processing'
+
   function updateField(event) {
     const { name } = event.target
     let { value } = event.target
 
-    // Format card number while typing.
-    if (name === 'number') {
-      value = formatCardNumber(value)
-    }
+    if (name === 'number') value = formatCardNumber(value)
 
-    // Allow only digits in CVV.
     if (name === 'cvv') {
       const cardType = detectCardType(form.number)
       const maxLength = cardType === 'Amex' ? 4 : 3
-
       value = value.replace(/\D/g, '').slice(0, maxLength)
     }
 
-    // Format expiry as MM/YY.
     if (name === 'expiry') {
       value = value.replace(/\D/g, '').slice(0, 4)
-
-      if (value.length > 2) {
-        value = `${value.slice(0, 2)}/${value.slice(2)}`
-      }
+      if (value.length > 2) value = `${value.slice(0, 2)}/${value.slice(2)}`
     }
 
-    const updatedForm = {
-      ...form,
-      [name]: value,
-    }
-
+    const updatedForm = { ...form, [name]: value }
     setForm(updatedForm)
 
-    // Revalidate a field after the user has interacted with it.
     if (touched[name]) {
       setErrors((current) => ({
         ...current,
@@ -58,7 +63,6 @@ export default function App() {
       }))
     }
 
-    // Card type affects the CVV validation rule.
     if (name === 'number' && touched.cvv) {
       setErrors((current) => ({
         ...current,
@@ -69,12 +73,7 @@ export default function App() {
 
   function handleBlur(event) {
     const { name, value } = event.target
-
-    setTouched((current) => ({
-      ...current,
-      [name]: true,
-    }))
-
+    setTouched((current) => ({ ...current, [name]: true }))
     setErrors((current) => ({
       ...current,
       [name]: validateField(name, value, form),
@@ -82,26 +81,30 @@ export default function App() {
   }
 
   const requiredFields = ['name', 'number', 'expiry', 'cvv', 'amount']
-
-  const isFormValid = requiredFields.every((field) => {
-    return (
-      form[field].trim() !== '' &&
-      validateField(field, form[field], form) === ''
-    )
-  })
-
+  const isFormValid = requiredFields.every((field) =>
+    form[field].trim() !== '' &&
+    validateField(field, form[field], form) === ''
+  )
   const cardType = detectCardType(form.number)
 
   function handleSubmit(event) {
     event.preventDefault()
+    if (!isFormValid || isProcessing) return
+    startPayment({ ...form, cardType })
+  }
 
-    if (!isFormValid) return
+  function handleNewPayment() {
+    resetPayment()
+    setForm(initialForm)
+    setErrors({})
+    setTouched({})
+  }
 
-    // Payment processing will be added in the next step.
-    console.log('Valid payment form:', {
-      ...form,
-      cardType,
-    })
+  const statusCopy = {
+    processing: 'Your payment is being securely processed. Please wait.',
+    success: 'Your payment was completed successfully.',
+    failed: errorMessage || 'Your payment could not be completed.',
+    timeout: errorMessage || 'The payment request took too long.',
   }
 
   return (
@@ -111,7 +114,6 @@ export default function App() {
           <span className="brand-mark">P</span>
           <span>payflow</span>
         </a>
-
         <span className="secure-label">
           <span className="secure-dot" /> Secure checkout demo
         </span>
@@ -120,23 +122,15 @@ export default function App() {
       <section className="checkout-layout">
         <div className="intro">
           <p className="eyebrow">PAYMENT GATEWAY SIMULATOR</p>
-
-          <h1>
-            Checkout, made
-            <br />
-            <span>simple.</span>
-          </h1>
-
+          <h1>Checkout, made<br /><span>simple.</span></h1>
           <p className="intro-copy">
             A safe demo environment to explore the payment experience.
             No real money moves.
           </p>
-
           <div className="trust-note">
             <span className="lock-icon">⌑</span>
             <span>
-              <strong>Demo environment</strong>
-              <br />
+              <strong>Demo environment</strong><br />
               Use test card details only. Never enter a real card.
             </span>
           </div>
@@ -148,28 +142,20 @@ export default function App() {
               <p className="eyebrow">PAYMENT DETAILS</p>
               <h2 id="payment-title">Pay securely</h2>
             </div>
-
             <span className="step-pill">STEP 01 / 02</span>
           </div>
 
           <div className="card-preview" aria-label="Live card preview">
             <div className="card-topline">
               <span className="card-chip" />
-              <span className="card-type">
-                {cardType === 'Unknown' ? 'CARD' : cardType}
-              </span>
+              <span className="card-type">{cardType === 'Unknown' ? 'CARD' : cardType}</span>
             </div>
-
-            <p className="preview-number">
-              {form.number || '•••• •••• •••• ••••'}
-            </p>
-
+            <p className="preview-number">{form.number || '•••• •••• •••• ••••'}</p>
             <div className="preview-bottom">
               <div>
                 <span className="preview-label">CARDHOLDER</span>
                 <strong>{form.name || 'YOUR NAME'}</strong>
               </div>
-
               <div>
                 <span className="preview-label">EXPIRES</span>
                 <strong>{form.expiry || 'MM/YY'}</strong>
@@ -180,140 +166,147 @@ export default function App() {
           <form className="payment-form" onSubmit={handleSubmit}>
             <label>
               Cardholder name
-              <input
-                name="name"
-                value={form.name}
-                onChange={updateField}
-                onBlur={handleBlur}
-                placeholder="Name on card"
-                autoComplete="cc-name"
-                aria-invalid={Boolean(touched.name && errors.name)}
-                aria-describedby="name-error"
-              />
-
-              {touched.name && errors.name && (
-                <span className="error-message" id="name-error">
-                  {errors.name}
-                </span>
-              )}
+              <input name="name" value={form.name} onChange={updateField} onBlur={handleBlur}
+                placeholder="Name on card" autoComplete="cc-name" disabled={isProcessing}
+                aria-invalid={Boolean(touched.name && errors.name)} aria-describedby="name-error" />
+              {touched.name && errors.name && <span className="error-message" id="name-error">{errors.name}</span>}
             </label>
 
             <label>
               Card number
-              <input
-                name="number"
-                value={form.number}
-                onChange={updateField}
-                onBlur={handleBlur}
-                placeholder="0000 0000 0000 0000"
-                inputMode="numeric"
-                autoComplete="cc-number"
-                aria-invalid={Boolean(touched.number && errors.number)}
-                aria-describedby="number-error"
-              />
-
-              {touched.number && errors.number && (
-                <span className="error-message" id="number-error">
-                  {errors.number}
-                </span>
-              )}
+              <input name="number" value={form.number} onChange={updateField} onBlur={handleBlur}
+                placeholder="0000 0000 0000 0000" inputMode="numeric" autoComplete="cc-number"
+                disabled={isProcessing} aria-invalid={Boolean(touched.number && errors.number)}
+                aria-describedby="number-error" />
+              {touched.number && errors.number && <span className="error-message" id="number-error">{errors.number}</span>}
             </label>
 
             <div className="field-row">
               <label>
                 Expiry date
-                <input
-                  name="expiry"
-                  value={form.expiry}
-                  onChange={updateField}
-                  onBlur={handleBlur}
-                  placeholder="MM/YY"
-                  autoComplete="cc-exp"
-                  aria-invalid={Boolean(touched.expiry && errors.expiry)}
-                  aria-describedby="expiry-error"
-                />
-
-                {touched.expiry && errors.expiry && (
-                  <span className="error-message" id="expiry-error">
-                    {errors.expiry}
-                  </span>
-                )}
+                <input name="expiry" value={form.expiry} onChange={updateField} onBlur={handleBlur}
+                  placeholder="MM/YY" autoComplete="cc-exp" disabled={isProcessing}
+                  aria-invalid={Boolean(touched.expiry && errors.expiry)} aria-describedby="expiry-error" />
+                {touched.expiry && errors.expiry && <span className="error-message" id="expiry-error">{errors.expiry}</span>}
               </label>
-
               <label>
                 CVV
-                <input
-                  name="cvv"
-                  value={form.cvv}
-                  onChange={updateField}
-                  onBlur={handleBlur}
-                  placeholder="•••"
-                  inputMode="numeric"
-                  autoComplete="cc-csc"
-                  aria-invalid={Boolean(touched.cvv && errors.cvv)}
-                  aria-describedby="cvv-error"
-                />
-
-                {touched.cvv && errors.cvv && (
-                  <span className="error-message" id="cvv-error">
-                    {errors.cvv}
-                  </span>
-                )}
+                <input name="cvv" value={form.cvv} onChange={updateField} onBlur={handleBlur}
+                  placeholder="•••" inputMode="numeric" autoComplete="cc-csc" disabled={isProcessing}
+                  aria-invalid={Boolean(touched.cvv && errors.cvv)} aria-describedby="cvv-error" />
+                {touched.cvv && errors.cvv && <span className="error-message" id="cvv-error">{errors.cvv}</span>}
               </label>
             </div>
 
             <div className="field-row amount-row">
               <label>
                 Amount
-                <input
-                  name="amount"
-                  value={form.amount}
-                  onChange={updateField}
-                  onBlur={handleBlur}
-                  placeholder="0.00"
-                  inputMode="decimal"
-                  aria-invalid={Boolean(touched.amount && errors.amount)}
-                  aria-describedby="amount-error"
-                />
-
-                {touched.amount && errors.amount && (
-                  <span className="error-message" id="amount-error">
-                    {errors.amount}
-                  </span>
-                )}
+                <input name="amount" value={form.amount} onChange={updateField} onBlur={handleBlur}
+                  placeholder="0.00" inputMode="decimal" disabled={isProcessing}
+                  aria-invalid={Boolean(touched.amount && errors.amount)} aria-describedby="amount-error" />
+                {touched.amount && errors.amount && <span className="error-message" id="amount-error">{errors.amount}</span>}
               </label>
-
               <label>
                 Currency
-                <select
-                  name="currency"
-                  value={form.currency}
-                  onChange={updateField}
-                >
+                <select name="currency" value={form.currency} onChange={updateField} disabled={isProcessing}>
                   <option value="INR">INR (₹)</option>
                   <option value="USD">USD ($)</option>
                 </select>
               </label>
             </div>
 
-            <button
-              className="pay-button"
-              type="submit"
-              disabled={!isFormValid}
-            >
-              Continue to payment <span>→</span>
+            <button className="pay-button" type="submit" disabled={!isFormValid || isProcessing}>
+              {isProcessing ? 'Processing payment…' : 'Continue to payment'}
+              {!isProcessing && <span>→</span>}
             </button>
-
             <p className="form-footnote">
               Your card details are used only to demonstrate form validation.
             </p>
           </form>
+
+          {status !== 'idle' && (
+            <section className={`payment-result status-${status}`} aria-live="polite">
+              <div className="result-heading">
+                <span className="result-indicator" />
+                <strong>{status.charAt(0).toUpperCase() + status.slice(1)}</strong>
+                <span className="attempt-count">Attempt {attempt} of 3</span>
+              </div>
+              <p>{statusCopy[status]}</p>
+              {transactionId && <small>Transaction ID: {transactionId}</small>}
+              {status === 'processing' && <div className="processing-bar"><span /></div>}
+              {currentTransaction && (
+                <p className="result-amount">
+                  {formatMoney(currentTransaction.amount, currentTransaction.currency)}
+                </p>
+              )}
+              {['failed', 'timeout'].includes(status) && (
+                <div className="result-actions">
+                  {attempt < 3 ? (
+                    <button type="button" className="secondary-button" onClick={retryPayment}>
+                      Retry payment
+                    </button>
+                  ) : (
+                    <span className="retry-limit">Maximum retry attempts reached.</span>
+                  )}
+                  <button type="button" className="text-button" onClick={handleNewPayment}>
+                    Start new payment
+                  </button>
+                </div>
+              )}
+              {status === 'success' && (
+                <button type="button" className="secondary-button" onClick={handleNewPayment}>
+                  Make another payment
+                </button>
+              )}
+            </section>
+          )}
         </section>
       </section>
 
-      <footer>
-        PAYFLOW DEMO <span>•</span> FRONTEND ASSIGNMENT
-      </footer>
+      <section className="history-section" aria-labelledby="history-title">
+        <div className="history-heading">
+          <div>
+            <p className="eyebrow">YOUR ACTIVITY</p>
+            <h2 id="history-title">Transaction history</h2>
+          </div>
+          <span className="history-count">{history.length} transaction{history.length === 1 ? '' : 's'}</span>
+        </div>
+
+        {history.length === 0 ? (
+          <p className="empty-history">Your completed and attempted payments will appear here.</p>
+        ) : (
+          <div className="history-list">
+            {history.map((item) => (
+              <button type="button" className="history-item" key={item.transactionId}
+                onClick={() => selectTransaction(item.transactionId)}>
+                <span className={`history-status status-dot-${item.status}`} />
+                <span className="history-main">
+                  <strong>{formatMoney(item.amount, item.currency)}</strong>
+                  <small>{item.cardholder} · {new Date(item.timestamp).toLocaleString()}</small>
+                </span>
+                <span className={`history-badge badge-${item.status}`}>{item.status}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {selectedTransaction && (
+          <div className="transaction-detail">
+            <div className="detail-heading">
+              <strong>Transaction details</strong>
+              <button type="button" className="text-button" onClick={() => selectTransaction('')}>Close</button>
+            </div>
+            <p><span>Transaction ID</span><strong>{selectedTransaction.transactionId}</strong></p>
+            <p><span>Cardholder</span><strong>{selectedTransaction.cardholder}</strong></p>
+            <p><span>Amount</span><strong>{formatMoney(selectedTransaction.amount, selectedTransaction.currency)}</strong></p>
+            <p><span>Status</span><strong>{selectedTransaction.status}</strong></p>
+            <p><span>Attempt</span><strong>{selectedTransaction.attempt} of 3</strong></p>
+            <p><span>Message</span><strong>{selectedTransaction.message}</strong></p>
+          </div>
+        )}
+      </section>
+
+      <footer>PAYFLOW DEMO <span>•</span> FRONTEND ASSIGNMENT</footer>
     </main>
   )
 }
