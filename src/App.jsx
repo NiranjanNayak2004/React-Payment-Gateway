@@ -144,7 +144,9 @@ export default function App() {
           <div className="card-preview" aria-label="Live card preview">
             <div className="card-topline">
               <span className="card-chip" />
-              <span className="card-type">{cardType === 'Unknown' ? 'CARD' : cardType}</span>
+              <span className={`card-brand-mark brand-${cardType.toLowerCase()}`} aria-label={cardType === 'Unknown' ? 'Card type not detected' : `${cardType} card detected`}>
+                {cardType === 'Unknown' ? 'CARD' : cardType === 'Mastercard' ? 'mastercard' : cardType === 'Amex' ? 'AMEX' : 'VISA'}
+              </span>
             </div>
             <p className="preview-number">{form.number || '•••• •••• •••• ••••'}</p>
             <div className="preview-bottom">
