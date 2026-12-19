@@ -1,4 +1,4 @@
-# PayFlow — React Payment Gateway
+# Smooth Pay — React Payment Gateway
 
 A responsive React payment gateway simulator built with React, Vite and Zustand. It demonstrates card validation, a mock payment lifecycle, retries, and transaction history. No real payment is processed.
 
