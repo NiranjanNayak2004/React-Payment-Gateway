@@ -114,9 +114,6 @@ export default function App() {
           <span className="brand-mark">P</span>
           <span>payflow</span>
         </a>
-        <span className="secure-label">
-          <span className="secure-dot" /> Secure checkout demo
-        </span>
       </header>
 
       <section className="checkout-layout">
