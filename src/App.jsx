@@ -111,8 +111,7 @@ export default function App() {
     <main className="page-shell">
       <header className="topbar">
         <a className="brand" href="/" aria-label="Smooth Pay home">
-          <span className="brand-mark">P</span>
-          <span>Smooth Pay</span>
+          <img src="/smooth-pay-logo.svg" alt="Smooth Pay" />
         </a>
       </header>
 

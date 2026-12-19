@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 72" role="img" aria-labelledby="title">
+  <title id="title">Smooth Pay</title>
+  <rect x="2" y="8" width="56" height="56" rx="13" fill="#315efb"/>
+  <path d="M42 23H25c-5 0-8 3-8 7s3 7 8 8l10 3c5 1 8 4 8 8s-3 7-8 7H17" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="73" y="49" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="700" letter-spacing="-1.2" fill="#172033">Smooth</text>
+  <text x="204" y="49" font-family="Arial,Helvetica,sans-serif" font-size="34" font-weight="700" letter-spacing="-1.2" fill="#315efb">Pay</text>
+</svg>
