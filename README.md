@@ -32,12 +32,13 @@ npm run preview
 
 ## Deployment
 
-The repository is configured to deploy automatically to GitHub Pages whenever code is pushed to `main`.
+This project is configured for Netlify. Connect the GitHub repository to Netlify and use:
 
-After the GitHub Actions workflow completes, the app is available at:
-https://niranjannayak2004.github.io/React-Payment-Gateway/
+- Build command: `npm run build`
+- Publish directory: `dist`
+- Base directory: leave blank (repository root)
 
-If Pages is not enabled yet, open **Settings → Pages** and select **GitHub Actions** as the build and deployment source.
+Netlify will automatically redeploy when changes are pushed to `main`.
 
 ## Project structure
 
