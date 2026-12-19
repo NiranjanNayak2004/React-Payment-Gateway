@@ -287,17 +287,46 @@ export default function App() {
         )}
 
         {selectedTransaction && (
-          <div className="transaction-detail">
-            <div className="detail-heading">
-              <strong>Transaction details</strong>
-              <button type="button" className="text-button" onClick={() => selectTransaction('')}>Close</button>
-            </div>
-            <p><span>Transaction ID</span><strong>{selectedTransaction.transactionId}</strong></p>
-            <p><span>Cardholder</span><strong>{selectedTransaction.cardholder}</strong></p>
-            <p><span>Amount</span><strong>{formatMoney(selectedTransaction.amount, selectedTransaction.currency)}</strong></p>
-            <p><span>Status</span><strong>{selectedTransaction.status}</strong></p>
-            <p><span>Attempt</span><strong>{selectedTransaction.attempt} of 3</strong></p>
-            <p><span>Message</span><strong>{selectedTransaction.message}</strong></p>
+          <div className="transaction-modal-backdrop" onClick={() => selectTransaction('')}>
+            <section
+              className="transaction-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="transaction-modal-title"
+              onClick={(event) => event.stopPropagation()}
+            >
+              <div className="transaction-modal-heading">
+                <div>
+                  <p className="eyebrow">PAYMENT RECEIPT</p>
+                  <h2 id="transaction-modal-title">Transaction details</h2>
+                </div>
+                <button
+                  type="button"
+                  className="modal-close"
+                  onClick={() => selectTransaction('')}
+                  aria-label="Close transaction details"
+                >
+                  ×
+                </button>
+              </div>
+              <div className={`modal-status status-${selectedTransaction.status}`}>
+                <span className={`history-status status-dot-${selectedTransaction.status}`} />
+                <strong>{selectedTransaction.status}</strong>
+              </div>
+              <div className="modal-amount">
+                {formatMoney(selectedTransaction.amount, selectedTransaction.currency)}
+              </div>
+              <p className="modal-reference">Transaction ID · {selectedTransaction.transactionId}</p>
+              <div className="modal-detail-list">
+                <p><span>Cardholder</span><strong>{selectedTransaction.cardholder}</strong></p>
+                <p><span>Date & time</span><strong>{new Date(selectedTransaction.timestamp).toLocaleString()}</strong></p>
+                <p><span>Attempt</span><strong>{selectedTransaction.attempt} of 3</strong></p>
+                <p><span>Message</span><strong>{selectedTransaction.message}</strong></p>
+              </div>
+              <button type="button" className="modal-done-button" onClick={() => selectTransaction('')}>
+                Done
+              </button>
+            </section>
           </div>
         )}
       </section>
