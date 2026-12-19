@@ -14,6 +14,18 @@ A responsive React payment gateway simulator built with React, Vite and Zustand.
 - Transaction history persisted in localStorage
 - Responsive checkout layout
 
+## Test the application
+
+Use dummy card numbers only. These values are for testing the frontend simulator; they are not connected to a payment processor.
+
+| Card network | Test card number | CVV |
+| --- | --- | --- |
+| Visa | 4242 4242 4242 4242 | 123 |
+| Mastercard | 5555 5555 5555 4444 | 123 |
+| American Express | 3782 822463 10005 | 1234 |
+
+Use a future expiry date (for example, 12/30) and a positive amount. The mock gateway randomly returns success, failure, or a timeout, so repeat a new transaction if you need to observe a different outcome.
+
 ## Run locally
 
 Requirements: Node.js 18+ and npm.
