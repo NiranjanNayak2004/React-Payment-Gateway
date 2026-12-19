@@ -110,9 +110,9 @@ export default function App() {
   return (
     <main className="page-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="PayFlow home">
+        <a className="brand" href="/" aria-label="Smooth Pay home">
           <span className="brand-mark">P</span>
-          <span>payflow</span>
+          <span>Smooth Pay</span>
         </a>
       </header>
 
@@ -303,7 +303,7 @@ export default function App() {
         )}
       </section>
 
-      <footer>PAYFLOW DEMO <span>•</span> FRONTEND ASSIGNMENT</footer>
+      <footer>SMOOTH PAY DEMO <span>•</span> FRONTEND ASSIGNMENT</footer>
     </main>
   )
 }
